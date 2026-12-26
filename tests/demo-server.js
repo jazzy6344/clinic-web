@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { createDb, as, DOCTOR, OUTSIDER } from './db.js';
 
-const PORT = 4173;
+const PORT = Number(process.env.PORT) || 4173;
 const ORIGIN = `http://localhost:${PORT}`;
 const USERS = { 'doctor@example.com': DOCTOR, 'outsider@example.com': OUTSIDER };
 const PASSWORD = 'demo1234';
@@ -16,6 +16,8 @@ const RPC = {
   save_patient: ['p_id', 'p_data'],
   save_visit: ['p_id', 'p_patient', 'p_data'],
 };
+const TABLES = { patients: 'id', visits: 'id', doctors: 'user_id' };
+const PAGE = 2; // จำกัดแถวต่อครั้งให้น้อย เพื่อพิสูจน์ว่าการสำรองอ่านครบทุกหน้า
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2' };
 
 const db = await createDb();
@@ -51,11 +53,25 @@ createServer(async (req, res) => {
   }
   if (url.pathname === '/auth/v1/logout') return send(res, 204);
 
+  let uid = null;
+  try { uid = JSON.parse(Buffer.from(req.headers.authorization.split('.')[1], 'base64url')).sub; } catch { /* anon */ }
+
+  const table = url.pathname.replace('/rest/v1/', '');
+  if (Object.hasOwn(TABLES, table)) {
+    const key = TABLES[table];
+    const after = url.searchParams.get(key)?.replace(/^gt\./, '') ?? null;
+    try {
+      const rows = await as(db, uid ? 'authenticated' : 'anon', uid,
+        `select to_jsonb(t) as r from public.${table} t where $1::uuid is null or ${key} > $1::uuid order by ${key} limit ${PAGE}`, [after]);
+      return send(res, 200, rows.map((x) => x.r));
+    } catch (err) {
+      return send(res, 400, { message: err.message, code: err.code });
+    }
+  }
+
   if (url.pathname.startsWith('/rest/v1/rpc/')) {
     const fn = url.pathname.slice('/rest/v1/rpc/'.length);
     if (!Object.hasOwn(RPC, fn)) return send(res, 404, { message: 'unknown function' });
-    let uid = null;
-    try { uid = JSON.parse(Buffer.from(req.headers.authorization.split('.')[1], 'base64url')).sub; } catch { /* anon */ }
     const args = RPC[fn].filter((a) => a in body);
     const call = `public.${fn}(${args.map((a, i) => `${a} => $${i + 1}`).join(', ')})`;
     const sql = fn === 'search_patients'

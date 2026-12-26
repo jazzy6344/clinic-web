@@ -152,6 +152,7 @@
       h('header', { class: 'top' },
         h('h1', null, cfg.clinicName),
         h('span', { class: 'who muted' }, doctorName),
+        h('button', { onclick: () => { if (canLeave()) showBackup(); } }, 'สำรองข้อมูล'),
         h('button', { onclick: logout }, 'ออกจากระบบ')),
       h('section', { class: 'side', 'aria-label': 'ค้นหาคนไข้' },
         h('div', { class: 'finder' },
@@ -381,6 +382,111 @@
         await afterSave(p.id, 'บันทึกการรักษาแล้ว');
       },
       showPatient);
+  }
+
+  // ---------- สำรองข้อมูล ----------
+
+  // อ่านทั้งตารางทีละหน้าโดยไล่ตาม key จนกว่าจะไม่มีแถวเหลือ (Supabase จำกัดจำนวนแถวต่อครั้ง)
+  async function readAll(table, key, columns = '*') {
+    const rows = [];
+    for (;;) {
+      let query = sb.from(table).select(columns).order(key).limit(1000);
+      if (rows.length) query = query.gt(key, rows[rows.length - 1][key]);
+      const { data, error } = await query;
+      if (error) throw error;
+      if (!data.length) return rows;
+      rows.push(...data);
+    }
+  }
+
+  async function readBackup() {
+    // อ่าน visits ก่อน patients เพื่อให้คนไข้ของทุกประวัติอยู่ในไฟล์เสมอ แม้มีหมอบันทึกอยู่ระหว่างนั้น
+    const visits = await readAll('visits', 'id');
+    const patients = await readAll('patients', 'id');
+    const doctors = await readAll('doctors', 'user_id');
+    if (!doctors.length) throw new Error('permission denied');
+    return { format: 'clinic-backup', version: 1, created_at: new Date().toISOString(), doctors, patients, visits };
+  }
+
+  function csvCell(value) {
+    let s = String(value ?? '');
+    if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;    // กัน Excel มองข้อความเป็นสูตร
+    else if (/^0\d+$/.test(s)) s = `\t${s}`;     // กัน Excel ตัดเลข 0 หน้าเบอร์โทร
+    return `"${s.replaceAll('"', '""')}"`;
+  }
+
+  function toCsv(b) {
+    const doctor = new Map(b.doctors.map((d) => [d.user_id, d.name]));
+    const visits = new Map();
+    for (const v of b.visits) {
+      if (!visits.has(v.patient_id)) visits.set(v.patient_id, []);
+      visits.get(v.patient_id).push(v);
+    }
+    const rows = [['รหัสคนไข้', 'ชื่อ', 'วันเกิด', 'เพศ', 'เบอร์โทร', 'ที่อยู่', 'แพ้ยา/อาหาร', 'โรคประจำตัว',
+      'วันที่มาตรวจ', 'อาการ', 'ผลวินิจฉัย', 'แผนการรักษา', 'ยาที่ให้', 'นัดครั้งต่อไป', 'บันทึกโดย']];
+    for (const p of [...b.patients].sort((x, y) => x.no - y.no)) {
+      const own = (visits.get(p.id) || [{}]).sort((x, y) => (x.visit_date < y.visit_date ? -1 : 1));
+      for (const v of own) {
+        rows.push([p.code, p.full_name, p.birth_date, SEX[p.sex], p.phone, p.address, p.allergies, p.conditions,
+          v.visit_date, v.symptoms, v.diagnosis, v.treatment_plan, v.medications, v.next_appointment,
+          doctor.get(v.created_by)]);
+      }
+    }
+    return `\ufeff${rows.map((r) => r.map(csvCell).join(',')).join('\r\n')}\r\n`;
+  }
+
+  function download(name, type, text) {
+    const url = URL.createObjectURL(new Blob([text], { type }));
+    const link = h('a', { href: url, download: name });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
+  function showBackup() {
+    openRun++;
+    current = null;
+    const status = h('p', { role: 'status' });
+    const last = h('p', { class: 'muted small' });
+    const showLast = () => {
+      const day = localStorage.getItem('clinic-last-backup');
+      last.textContent = day ? `ดาวน์โหลดไฟล์สำรองจากเครื่องนี้ล่าสุด: ${longDate(day)}` : 'ยังไม่เคยดาวน์โหลดไฟล์สำรองจากเครื่องนี้';
+    };
+    const buttons = [];
+    const run = async (kind) => {
+      buttons.forEach((b) => { b.disabled = true; });
+      status.className = '';
+      status.textContent = 'กำลังเตรียมไฟล์...';
+      try {
+        const b = await readBackup();
+        if (kind === 'json') {
+          download(`clinic-backup-${today()}.json`, 'application/json', JSON.stringify(b));
+          localStorage.setItem('clinic-last-backup', today());
+          showLast();
+        } else {
+          download(`clinic-excel-${today()}.csv`, 'text/csv;charset=utf-8', toCsv(b));
+        }
+        status.textContent = `สร้างไฟล์แล้ว: คนไข้ ${b.patients.length} คน การรักษา ${b.visits.length} ครั้ง กรุณาตรวจว่าไฟล์อยู่ในเครื่อง`;
+      } catch (err) {
+        status.className = 'error';
+        status.textContent = explain(err);
+      } finally {
+        buttons.forEach((b) => { b.disabled = false; });
+      }
+    };
+    buttons.push(
+      h('button', { class: 'primary', onclick: () => run('json') }, 'ดาวน์โหลดไฟล์สำรอง'),
+      h('button', { onclick: () => run('csv') }, 'ดาวน์โหลดสำหรับ Excel'));
+    showLast();
+    setMain('detail', h('div', { class: 'page backup' },
+      backButton(),
+      h('h2', null, 'สำรองข้อมูล'),
+      h('p', null, 'ไฟล์สำรอง (.json) ใช้กู้ข้อมูลกลับเข้าระบบ ส่วนไฟล์ Excel (.csv) ใช้เปิดอ่านเท่านั้น'),
+      h('p', { class: 'allergy' }, 'ทั้งสองไฟล์มีข้อมูลคนไข้ทุกคนและไม่ได้ล็อกรหัส เก็บไว้ในที่ปลอดภัย และอย่าส่งผ่านแชท'),
+      h('div', { class: 'actions' }, buttons),
+      status, last));
+    markSelected();
   }
 
   // ---------- เริ่มทำงาน ----------

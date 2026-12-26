@@ -83,6 +83,10 @@ dd { white-space: pre-wrap; overflow-wrap: anywhere; }
 .form .wide { grid-column: 1 / -1; }
 .form .actions { padding-top: 8px; }
 
+.backup { display: grid; gap: 16px; justify-items: start; }
+.backup .allergy { margin: 0; }
+.backup .back { margin: 0; }
+
 #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: calc(100vw - 32px); padding: 10px 18px; border-radius: var(--radius); background: var(--ink); color: #fff; }
 #toast:empty { display: none; }
 
@@ -92,7 +96,8 @@ dd { white-space: pre-wrap; overflow-wrap: anywhere; }
   .side { border-right: 0; }
   .back { display: inline-block; }
   .page { padding: 20px 16px 56px; }
-  .top { padding: 8px 16px; }
+  .top { padding: 8px 16px; gap: 8px; }
+  .top button { padding: 0 12px; }
   .top .who { display: none; }
   .facts { grid-template-columns: 1fr 1fr; }
   .visit { grid-template-columns: 1fr; }

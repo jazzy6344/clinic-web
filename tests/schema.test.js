@@ -1,5 +1,6 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { createDb, as, DOCTOR, OUTSIDER } from './db.js';
 
 let db;
@@ -78,4 +79,20 @@ test('บัญชีที่ล็อกอินได้แต่ไม่�
 test('ไม่มีใครลบประวัติผ่านเว็บได้', async () => {
   await assert.rejects(doc('delete from public.visits'), /permission denied/);
   await assert.rejects(doc('delete from public.patients'), /permission denied/);
+});
+
+test('กู้คืนจากไฟล์สำรองได้ครบ และรหัสคนถัดไปไม่ซ้ำ', async () => {
+  const dump = async (d) => Object.fromEntries(await Promise.all(['patients', 'visits'].map(async (t) =>
+    [t, (await as(d, 'authenticated', DOCTOR, `select to_jsonb(t) as r from public.${t} t order by id`)).map((x) => x.r)])));
+  const original = await dump(db);
+  assert.ok(original.patients.length >= 2 && original.visits.length >= 2);
+  const sql = (await readFile(new URL('../supabase/restore.sql', import.meta.url), 'utf8'))
+    .replace('$backup$PASTE_BACKUP_HERE$backup$', () => `$backup$${JSON.stringify(original)}$backup$`);
+  const fresh = await createDb();
+  await fresh.exec(sql);
+  await fresh.exec(sql); // รันซ้ำต้องไม่เกิดข้อมูลซ้ำ
+  assert.deepEqual(await dump(fresh), original);
+  await as(fresh, 'authenticated', DOCTOR, 'select public.save_patient(null, $1)', [{ full_name: 'คนใหม่' }]);
+  const { rows } = await fresh.query('select max(no)::int as n from public.patients');
+  assert.equal(rows[0].n, Math.max(...original.patients.map((x) => x.no)) + 1);
 });
