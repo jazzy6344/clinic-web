@@ -1,0 +1,108 @@
+@font-face { font-family: 'Plex Thai'; font-weight: 400; font-display: swap; src: url(vendor/thai-400.woff2) format('woff2'); unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC; }
+@font-face { font-family: 'Plex Thai'; font-weight: 600; font-display: swap; src: url(vendor/thai-600.woff2) format('woff2'); unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC; }
+@font-face { font-family: 'Plex Thai'; font-weight: 400; font-display: swap; src: url(vendor/latin-400.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2013-2014, U+2018-201D, U+2022, U+2026; }
+@font-face { font-family: 'Plex Thai'; font-weight: 600; font-display: swap; src: url(vendor/latin-600.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2013-2014, U+2018-201D, U+2022, U+2026; }
+
+:root {
+  --paper: #f6f5f1;
+  --surface: #ffffff;
+  --ink: #1d2925;
+  --muted: #5a6762;
+  --line: #d9dcd5;
+  --control: #87928c;
+  --accent: #17594a;
+  --accent-dark: #0f4135;
+  --selected: #e3ede8;
+  --alert: #a32a1c;
+  --alert-bg: #fbeae6;
+  --radius: 6px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--paper); color: var(--ink); font: 400 16px/1.6 'Plex Thai', 'Leelawadee UI', 'Noto Sans Lao', sans-serif; }
+h1, h2, h3, p, dl, dd, ol { margin: 0; }
+h1, h2, h3, strong, dt, label { font-weight: 600; }
+[hidden] { display: none !important; }
+
+button, input, select, textarea { font: inherit; color: inherit; }
+button { min-height: 44px; padding: 0 16px; border: 1px solid var(--control); border-radius: var(--radius); background: var(--surface); cursor: pointer; white-space: nowrap; }
+button:hover { background: var(--selected); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+button.primary:hover { background: var(--accent-dark); }
+button:disabled { opacity: .55; cursor: progress; }
+input, select, textarea { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--control); border-radius: var(--radius); background: var(--surface); }
+textarea { min-height: 92px; resize: vertical; display: block; }
+:focus-visible { outline: 3px solid #6fae9c; outline-offset: 1px; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+.num { font-variant-numeric: tabular-nums; }
+.error { color: var(--alert); }
+
+/* ล็อกอิน */
+.login { max-width: 380px; margin: 0 auto; padding: 14vh 20px 40px; }
+.login h1 { font-size: 26px; line-height: 1.35; }
+.login form { display: grid; gap: 16px; margin-top: 28px; }
+
+/* โครงหลัก */
+#app { height: 100%; }
+.shell { height: 100%; display: grid; grid-template: auto 1fr / 360px 1fr; }
+.top { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; padding: 8px 20px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.top h1 { font-size: 18px; margin-right: auto; }
+.side { display: flex; flex-direction: column; min-height: 0; background: var(--surface); border-right: 1px solid var(--line); }
+.finder { padding: 16px; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+.finder button { margin-top: 4px; }
+.results { overflow-y: auto; flex: 1; list-style: none; padding: 0; }
+.results button { width: 100%; min-height: 64px; padding: 10px 16px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; text-align: left; white-space: normal; display: grid; grid-template-columns: 1fr auto; column-gap: 12px; }
+.results button[aria-current='true'] { background: var(--selected); }
+.results button:focus-visible { outline-offset: -3px; }
+.results .name { font-weight: 600; overflow-wrap: anywhere; }
+.main { overflow-y: auto; min-width: 0; }
+.page { max-width: 860px; padding: 28px 32px 64px; }
+.blank { padding: 20vh 32px; color: var(--muted); }
+.back { display: none; margin-bottom: 16px; }
+
+/* แฟ้มคนไข้ */
+.title { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-start; }
+.title > div:first-child { margin-right: auto; min-width: 0; }
+.title h2 { font-size: 28px; line-height: 1.35; overflow-wrap: anywhere; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.allergy { margin-top: 20px; padding: 10px 14px; background: var(--alert-bg); color: var(--alert); border-radius: var(--radius); white-space: pre-wrap; overflow-wrap: anywhere; }
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 24px; margin-top: 20px; }
+.facts .wide { grid-column: 1 / -1; }
+dt { font-size: 14px; color: var(--muted); }
+dd { white-space: pre-wrap; overflow-wrap: anywhere; }
+.history { margin-top: 36px; border-top: 2px solid var(--ink); }
+.history > h3 { font-size: 20px; padding: 14px 0; }
+.visit { display: grid; grid-template-columns: 150px 1fr; gap: 8px 24px; padding: 20px 0; border-top: 1px solid var(--line); }
+.visit dl { display: grid; gap: 12px; }
+.visit footer { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+
+/* ฟอร์ม */
+.form { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px 20px; margin-top: 24px; }
+.field { display: grid; gap: 4px; align-content: start; min-width: 0; }
+.form .wide { grid-column: 1 / -1; }
+.form .actions { padding-top: 8px; }
+
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: calc(100vw - 32px); padding: 10px 18px; border-radius: var(--radius); background: var(--ink); color: #fff; }
+#toast:empty { display: none; }
+
+@media (max-width: 860px) {
+  .shell { grid-template-columns: 1fr; }
+  .shell[data-view='list'] .main, .shell[data-view='detail'] .side { display: none; }
+  .side { border-right: 0; }
+  .back { display: inline-block; }
+  .page { padding: 20px 16px 56px; }
+  .top { padding: 8px 16px; }
+  .top .who { display: none; }
+  .facts { grid-template-columns: 1fr 1fr; }
+  .visit { grid-template-columns: 1fr; }
+  .visit footer { grid-column: 1; }
+}
+@media (max-width: 520px) { .form { grid-template-columns: 1fr; } }
+
+@media print {
+  .top, .side, .actions, .back, .visit button, #toast { display: none !important; }
+  .shell, #app, html, body { display: block; height: auto; background: #fff; }
+  .main { overflow: visible; }
+  .visit { break-inside: avoid; }
+}

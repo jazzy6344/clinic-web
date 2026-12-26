@@ -1,0 +1,14 @@
+{
+  "name": "clinic-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/schema.test.js",
+    "demo": "node tests/demo-server.js"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@fontsource/ibm-plex-sans-thai": "^6.0.0",
+    "@supabase/supabase-js": "^2.121.0"
+  }
+}
