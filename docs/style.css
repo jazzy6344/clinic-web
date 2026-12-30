@@ -90,6 +90,9 @@ dd { white-space: pre-wrap; overflow-wrap: anywhere; }
 .sec .wide { grid-column: 1 / -1; min-width: 0; }
 .fixed { min-height: 44px; display: flex; align-items: center; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.date { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; position: relative; }
+.date button { padding: 0 12px; }
+.picker-src { position: absolute; right: 0; bottom: 0; width: 44px; opacity: 0; pointer-events: none; }
 .pair.birth { grid-template-columns: 3fr 2fr; }
 .ticks { display: flex; flex-wrap: wrap; gap: 0 18px; }
 .tickbox { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 400; cursor: pointer; }
@@ -149,7 +152,8 @@ input[readonly] { background: var(--paper); }
 .info { border: 1px solid #5b86a5; padding-bottom: 1mm; }
 .row1 { display: flex; align-items: center; gap: 4mm; }
 .info .row1 .bar { width: 76mm; }
-.cells { display: grid; grid-template-columns: 78mm 50mm 1fr; margin: 0 2.5mm; }
+.span2 { grid-column: span 2; }
+.cells { display: grid; grid-template-columns: 72mm 55mm 1fr; margin: 0 2.5mm; }
 .cell { min-height: 6.6mm; padding: 1mm 1mm 0 0; border-bottom: 1px solid #a9bfce; min-width: 0; }
 .mid, .low { display: grid; border: 1px solid #5b86a5; margin-top: 1.5mm; }
 .mid { grid-template-columns: 52mm minmax(0, 1fr); }

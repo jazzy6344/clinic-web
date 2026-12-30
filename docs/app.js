@@ -25,7 +25,7 @@
   }
 
   // รับ วว/ดด/ปปปป ทั้ง ค.ศ. และ พ.ศ. คืนค่าเป็น yyyy-mm-dd หรือ null
-  function parseBirth(text) {
+  function parseDate(text) {
     const m = /^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})$/.exec(text.trim());
     if (!m) return null;
     const day = +m[1];
@@ -33,8 +33,34 @@
     const year = +m[3] > 2400 ? +m[3] - 543 : +m[3];
     const d = new Date(year, month - 1, day);
     if (d.getFullYear() !== year || d.getMonth() !== month - 1 || d.getDate() !== day) return null;
-    const iso = `${year}-${pad(month)}-${pad(day)}`;
-    return year >= 1900 && iso <= today() ? iso : null;
+    return year >= 1900 ? `${year}-${pad(month)}-${pad(day)}` : null;
+  }
+  function parseBirth(text) {
+    const iso = parseDate(text);
+    return iso && iso <= today() ? iso : null;
+  }
+
+  // ช่องวันที่ที่แสดง วัน/เดือน/ปี เสมอ (ช่อง date ของเบราว์เซอร์เรียงตามภาษาเครื่อง) พร้อมปุ่มเปิดปฏิทิน
+  function dateInput(iso, { required, check } = {}) {
+    const input = h('input', { autocomplete: 'off', placeholder: 'ວວ/ດດ/ປປປປ', required });
+    const picker = h('input', { type: 'date', class: 'picker-src', tabindex: '-1', 'aria-hidden': 'true' });
+    input.iso = () => parseDate(input.value);
+    input.validate = () => {
+      const now = input.iso();
+      input.setCustomValidity(input.value.trim() && !now ? 'ປ້ອນເປັນ ວັນ/ເດືອນ/ປີ ເຊັ່ນ 31/12/2026' : (now && check?.(now)) || '');
+    };
+    input.set = (value) => { input.value = shortDate(value); input.validate(); };
+    input.addEventListener('input', input.validate);
+    input.addEventListener('change', () => { if (input.iso()) input.set(input.iso()); });
+    picker.addEventListener('input', () => {
+      if (!picker.value) return;
+      input.set(picker.value);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    input.box = h('div', { class: 'date' }, input, picker,
+      h('button', { type: 'button', 'aria-label': 'ເປີດປະຕິທິນ', onclick: () => { picker.value = input.iso() || ''; picker.showPicker(); } }, '📅'));
+    input.set(iso);
+    return input;
   }
 
   function longDate(iso) {
@@ -241,7 +267,6 @@
       h('dl', { class: 'facts' },
         fact('ວັນເກີດ', p.birth_date && longDate(p.birth_date)),
         fact('ໂທລະສັບ / Phone', p.phone),
-        fact('Line ID', p.line_id),
         fact('ອາຊີບ / Occupation', p.occupation),
         fact('ຜູ້ຕິດຕໍ່ສຸກເສີນ / Emergency contact', [p.emergency_name, p.emergency_phone].filter(Boolean).join(' · ')),
         fact('ທີ່ຢູ່ / Address', [p.address, p.district, p.province].filter(Boolean).join(', '))),
@@ -284,7 +309,8 @@
 
   function appointmentSection(p) {
     let editing = null;
-    const date = h('input', { id: 'a-date', type: 'date', required: true, value: today() });
+    const date = dateInput(today(), { required: true });
+    date.id = 'a-date';
     const item = h('input', { id: 'a-item', autocomplete: 'off' });
     const amount = h('input', { id: 'a-amount', inputmode: 'numeric', autocomplete: 'off' });
     const checkAmount = () => amount.setCustomValidity(
@@ -302,7 +328,7 @@
         error.textContent = '';
         try {
           await rpc('save_appointment', { p_id: editing, p_patient: p.id, p_data: {
-            appt_date: date.value, item: item.value.trim() || null, amount: parseMoney(amount.value) } });
+            appt_date: date.iso(), item: item.value.trim() || null, amount: parseMoney(amount.value) } });
           await afterSave(p.id, 'ບັນທຶກນັດແລ້ວ');
         } catch (err) {
           error.textContent = explain(err);
@@ -311,7 +337,7 @@
         }
       },
     },
-    h('div', { class: 'field' }, h('label', { for: 'a-date' }, 'ວັນທີ'), date),
+    h('div', { class: 'field' }, h('label', { for: 'a-date' }, 'ວັນທີ'), date.box),
     h('div', { class: 'field' }, h('label', { for: 'a-item' }, 'ລາຍການ'), item),
     h('div', { class: 'field' }, h('label', { for: 'a-amount' }, 'ຈຳນວນເງິນ'), amount),
     h('div', { class: 'actions' }, save, stop), error);
@@ -319,7 +345,7 @@
       if (!canLeave()) return;
       dirty = false;
       editing = a.id;
-      date.value = a.appt_date;
+      date.set(a.appt_date);
       item.value = a.item || '';
       amount.value = money(a.amount);
       checkAmount();
@@ -374,7 +400,7 @@
   function field(name, label, control, { wide, hint } = {}) {
     control.id = `f-${name}`;
     control.name = name;
-    return h('div', { class: `field${wide ? ' wide' : ''}` }, h('label', { for: control.id }, label), control, hint);
+    return h('div', { class: `field${wide ? ' wide' : ''}` }, h('label', { for: control.id }, label), control.box || control, hint);
   }
   const line = (value, props) => h('input', { autocomplete: 'off', value: value ?? '', ...props });
   const area = (value) => h('textarea', { rows: 3, value: value || '' });
@@ -478,11 +504,10 @@
     const f = v ? v.form || {} : p ? carryOver(p) : {};
     const teeth = structuredClone(f.teeth || {});
 
-    const date = h('input', { type: 'date', required: true, value: v?.visit_date || today() });
-    const next = h('input', { type: 'date', value: v?.next_appointment || '' });
-    const syncMin = () => { next.min = date.value; };
-    date.addEventListener('input', syncMin);
-    syncMin();
+    const date = dateInput(v?.visit_date || today(), { required: true });
+    const next = dateInput(v?.next_appointment, {
+      check: (iso) => (date.iso() && iso < date.iso() ? 'ວັນນັດຕ້ອງບໍ່ກ່ອນວັນທີກວດ' : '') });
+    date.addEventListener('input', next.validate);
 
     // กรอกวันเกิดแล้วคิดอายุให้ ถ้าไม่รู้วันเกิดก็กรอกอายุเอง
     const birthHint = h('span', { class: 'muted small' });
@@ -516,6 +541,8 @@
         else if (values.length) data.f[key] = key === 'crossbite' ? values : values[0];
       }
       if (Object.keys(teeth).length) data.f.teeth = teeth;
+      data.v.visit_date = date.iso();
+      data.v.next_appointment = next.iso();
       const patient = data.p;
       patient.birth_date = patient.birth_date && parseBirth(patient.birth_date);
       const typed = patient.age_years === null ? null : Number(patient.age_years);
@@ -566,10 +593,9 @@
       field('p.district', 'ເມືອງ / District', line(p?.district)),
       field('p.province', 'ແຂວງ / Province', line(p?.province)),
       field('p.phone', 'ໂທລະສັບ / Phone', line(p?.phone, { type: 'tel' })),
-      field('p.line_id', 'Line ID', line(p?.line_id)),
       field('p.occupation', 'ອາຊີບ / Occupation', line(p?.occupation)),
       field('p.emergency_name', 'ຜູ້ຕິດຕໍ່ສຸກເສີນ / Emergency contact', line(p?.emergency_name)),
-      field('p.emergency_phone', 'ໂທ / Tel', line(p?.emergency_phone, { type: 'tel' }))),
+      field('p.emergency_phone', 'ເບີໂທຜູ້ຕິດຕໍ່ສຸກເສິນ', line(p?.emergency_phone, { type: 'tel' }))),
 
     section('ປະຫວັດ / Medical History', 'grid3',
       tickText('condition', 'ພະຍາດປະຈຳຕົວ / Medical condition', f),
@@ -669,8 +695,8 @@
       if (!visits.has(v.patient_id)) visits.set(v.patient_id, []);
       visits.get(v.patient_id).push(v);
     }
-    const rows = [['HN', 'ຊື່-ນາມສະກຸນ', 'ວັນເກີດ', 'ອາຍຸ', 'ເພດ', 'ໂທລະສັບ', 'Line ID', 'ອາຊີບ', 'ທີ່ຢູ່', 'ເມືອງ', 'ແຂວງ',
-      'ຜູ້ຕິດຕໍ່ສຸກເສີນ', 'ໂທສຸກເສີນ', 'ວັນທີກວດ', 'ພະຍາດປະຈຳຕົວ', 'ປະຫວັດແພ້', 'ຢາທີ່ໃຊ້ປະຈຳ', 'ພະຍາດຕິດຕໍ່', 'ຜັງແຂ້ວ',
+    const rows = [['HN', 'ຊື່-ນາມສະກຸນ', 'ວັນເກີດ', 'ອາຍຸ', 'ເພດ', 'ໂທລະສັບ', 'ອາຊີບ', 'ທີ່ຢູ່', 'ເມືອງ', 'ແຂວງ',
+      'ຜູ້ຕິດຕໍ່ສຸກເສີນ', 'ເບີໂທຜູ້ຕິດຕໍ່ສຸກເສິນ', 'ວັນທີກວດ', 'ພະຍາດປະຈຳຕົວ', 'ປະຫວັດແພ້', 'ຢາທີ່ໃຊ້ປະຈຳ', 'ພະຍາດຕິດຕໍ່', 'ຜັງແຂ້ວ',
       'Chief Complaint', 'History of Present Illness', 'Clinical Findings', 'Diagnosis', 'Treatment Plan',
       'Orthodontic Diagnosis', 'Orthodontic Treatment Plan', 'ຢາທີ່ໃຫ້', 'ນັດຄັ້ງຕໍ່ໄປ', 'ທັນຕະແພດ', 'ບັນທຶກໂດຍ']];
     const answer = (f, key) => (f[key] === 'no' ? 'ບໍ່ມີ' : f[key] === 'yes' ? f[`${key}_text`] || 'ມີ' : '');
@@ -678,7 +704,7 @@
       const own = (visits.get(p.id) || [{}]).sort((x, y) => (x.visit_date < y.visit_date ? -1 : 1));
       for (const v of own) {
         const f = v.form || {};
-        rows.push([p.code, p.full_name, p.birth_date, ageAt(p, v.visit_date || today()), SEX[p.sex], p.phone, p.line_id, p.occupation,
+        rows.push([p.code, p.full_name, p.birth_date, ageAt(p, v.visit_date || today()), SEX[p.sex], p.phone, p.occupation,
           p.address, p.district, p.province, p.emergency_name, p.emergency_phone, v.visit_date,
           answer(f, 'condition') || p.conditions, answer(f, 'allergy') || p.allergies, answer(f, 'regular_med'), answer(f, 'communicable'),
           teethText(f.teeth), v.symptoms, f.hpi, f.findings, v.diagnosis, v.treatment_plan, f.ortho_diagnosis, f.ortho_plan,

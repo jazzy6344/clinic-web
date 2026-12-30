@@ -107,7 +107,7 @@ window.Sheet = (() => {
   // มีค่าก็แสดงค่า ไม่มีก็เว้นเส้นประไว้เขียนด้วยปากกา
   const val = (v, width = 'm') => (v || v === 0
     ? h('span', { class: 'v' }, String(v)) : h('span', { class: `dots ${width}` }));
-  const cell = (label, v) => h('div', { class: 'cell' }, h('b', null, label), ' ', (v || v === 0) && h('span', { class: 'v' }, String(v)));
+  const cell = (label, v, cls = '') => h('div', { class: `cell ${cls}` }, h('b', null, label), ' ', (v || v === 0) && h('span', { class: 'v' }, String(v)));
   const footerBar = (cfg) => h('div', { class: 'bar foot' },
     h('b', null, '⌖ DENTAL 32 COMPREHENSIVE DENTAL SERVICE'), h('span', null, `☎ ${cfg.phone}`),
     h('span', null, '● Dental 32 Clinic'), h('span', null, '● @dental32'));
@@ -138,8 +138,8 @@ window.Sheet = (() => {
           cell('ຊື່-ນາມສະກຸນ / Name :', p.full_name), cell('ອາຍຸ / Age', ageAt(p, v.visit_date)),
           h('div', { class: 'cell' }, h('b', null, 'ເພດ / Sex '), tick(p.sex === 'male', 'ຊາຍ / Male'), ' ', tick(p.sex === 'female', 'ຍິງ / Female')),
           cell('ບ້ານ/ທີ່ຢູ່ / Address :', p.address), cell('ເມືອງ / District', p.district), cell('ແຂວງ / Province:', p.province),
-          cell('ໂທລະສັບ / Phone :', p.phone), cell('Line ID', p.line_id), cell('ອາຊີບ / Occupation:', p.occupation),
-          cell('ຜູ້ຕິດຕໍ່ສຸກເສີນ / Emergency contact :', p.emergency_name), cell('ໂທ / Tel', p.emergency_phone), cell('ເລກ HN / HN :', p.code))),
+          cell('ໂທລະສັບ / Phone :', p.phone), cell('ອາຊີບ / Occupation:', p.occupation, 'span2'),
+          cell('ຜູ້ຕິດຕໍ່ສຸກເສີນ / Emergency contact :', p.emergency_name), cell('ເບີໂທຜູ້ຕິດຕໍ່ສຸກເສິນ', p.emergency_phone), cell('ເລກ HN / HN :', p.code))),
 
       h('div', { class: 'mid' },
         h('div', { class: 'left' },

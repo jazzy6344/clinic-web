@@ -3,4 +3,4 @@ node_modules/
 clinic-backup-*
 clinic-excel-*
 *.docx
-sample-print.pdf
+sample-print*.pdf
