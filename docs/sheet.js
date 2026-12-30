@@ -139,7 +139,7 @@ window.Sheet = (() => {
           h('div', { class: 'cell' }, h('b', null, 'ເພດ / Sex '), tick(p.sex === 'male', 'ຊາຍ / Male'), ' ', tick(p.sex === 'female', 'ຍິງ / Female')),
           cell('ບ້ານ/ທີ່ຢູ່ / Address :', p.address), cell('ເມືອງ / District', p.district), cell('ແຂວງ / Province:', p.province),
           cell('ໂທລະສັບ / Phone :', p.phone), cell('ອາຊີບ / Occupation:', p.occupation, 'span2'),
-          cell('ຜູ້ຕິດຕໍ່ສຸກເສີນ / Emergency contact :', p.emergency_name), cell('ເບີໂທຜູ້ຕິດຕໍ່ສຸກເສິນ', p.emergency_phone), cell('ເລກ HN / HN :', p.code))),
+          cell('ຜູ້ຕິດຕໍ່ສຸກເສີນ / Emergency contact :', p.emergency_name), cell('ເບີໂທຜູ້ຕິດຕໍ່ສຸກເສິນ / Emergency Tel', p.emergency_phone, 'whole'), cell('ເລກ HN / HN :', p.code))),
 
       h('div', { class: 'mid' },
         h('div', { class: 'left' },

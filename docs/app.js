@@ -595,7 +595,7 @@
       field('p.phone', 'ໂທລະສັບ / Phone', line(p?.phone, { type: 'tel' })),
       field('p.occupation', 'ອາຊີບ / Occupation', line(p?.occupation)),
       field('p.emergency_name', 'ຜູ້ຕິດຕໍ່ສຸກເສີນ / Emergency contact', line(p?.emergency_name)),
-      field('p.emergency_phone', 'ເບີໂທຜູ້ຕິດຕໍ່ສຸກເສິນ', line(p?.emergency_phone, { type: 'tel' }))),
+      field('p.emergency_phone', 'ເບີໂທຜູ້ຕິດຕໍ່ສຸກເສິນ / Emergency Tel', line(p?.emergency_phone, { type: 'tel' }))),
 
     section('ປະຫວັດ / Medical History', 'grid3',
       tickText('condition', 'ພະຍາດປະຈຳຕົວ / Medical condition', f),

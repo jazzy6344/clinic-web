@@ -153,6 +153,7 @@ input[readonly] { background: var(--paper); }
 .row1 { display: flex; align-items: center; gap: 4mm; }
 .info .row1 .bar { width: 76mm; }
 .span2 { grid-column: span 2; }
+.cell.whole .v { display: inline-block; }
 .cells { display: grid; grid-template-columns: 72mm 55mm 1fr; margin: 0 2.5mm; }
 .cell { min-height: 6.6mm; padding: 1mm 1mm 0 0; border-bottom: 1px solid #a9bfce; min-width: 0; }
 .mid, .low { display: grid; border: 1px solid #5b86a5; margin-top: 1.5mm; }
