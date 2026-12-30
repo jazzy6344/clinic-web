@@ -23,6 +23,9 @@ export async function createDb() {
       ('${DOCTOR}', 'doctor@example.com'), ('${OUTSIDER}', 'outsider@example.com');
   `);
   await db.exec(await readFile(new URL('../supabase/schema.sql', import.meta.url), 'utf8'));
+  const form = await readFile(new URL('../supabase/dental_form.sql', import.meta.url), 'utf8');
+  await db.exec(form);
+  await db.exec(form); // ผู้ใช้อาจกด Run ซ้ำ
   await db.exec(await readFile(new URL('../supabase/add_doctor.sql', import.meta.url), 'utf8'));
   return db;
 }

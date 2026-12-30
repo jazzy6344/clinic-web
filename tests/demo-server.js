@@ -1,5 +1,5 @@
 // ทดลองใช้เว็บในเครื่องด้วยข้อมูลสมมุติ: npm run demo
-// เลียนแบบ API ของ Supabase เท่าที่หน้าเว็บใช้ โดยรัน schema.sql ตัวจริง ข้อมูลหายเมื่อปิดโปรแกรม
+// เลียนแบบ API ของ Supabase เท่าที่หน้าเว็บใช้ โดยรัน SQL ตัวจริง ข้อมูลหายเมื่อปิดโปรแกรม
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
@@ -14,23 +14,29 @@ const RPC = {
   search_patients: ['p_text', 'p_birth'],
   get_patient: ['p_id'],
   save_patient: ['p_id', 'p_data'],
-  save_visit: ['p_id', 'p_patient', 'p_data'],
+  save_record: ['p_patient', 'p_visit', 'p_data'],
+  save_appointment: ['p_id', 'p_patient', 'p_data'],
 };
-const TABLES = { patients: 'id', visits: 'id', doctors: 'user_id' };
+const TABLES = { patients: 'id', visits: 'id', appointments: 'id', doctors: 'user_id' };
 const PAGE = 2; // จำกัดแถวต่อครั้งให้น้อย เพื่อพิสูจน์ว่าการสำรองอ่านครบทุกหน้า
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.ttf': 'font/ttf', '.png': 'image/png', '.jpg': 'image/jpeg' };
 
 const db = await createDb();
 const seed = (sql, params) => as(db, 'authenticated', DOCTOR, sql, params);
-const [{ id }] = await seed('select public.save_patient(null, $1) as id', [{
-  full_name: 'สมชาย ใจดี (สมมุติ)', birth_date: '1990-03-15', sex: 'male', phone: '081-234-5678',
-  allergies: 'เพนิซิลลิน', conditions: 'ความดันโลหิตสูง', address: '99 ถนนตัวอย่าง',
+const [{ r: first }] = await seed('select public.save_record(null, null, $1) as r', [{
+  patient: { full_name: 'ທ້າວ ສົມໄຊ ຕົວຢ່າງ (ສົມມຸດ)', birth_date: '1990-03-15', sex: 'male', phone: '020 5555 0001', address: 'ບ້ານຕົວຢ່າງ',
+    district: 'ໄຊເສດຖາ', province: 'ນະຄອນຫຼວງວຽງຈັນ', line_id: 'somxay.demo', occupation: 'ພະນັກງານ', emergency_name: 'ນາງ ຄຳ', emergency_phone: '020 5555 0002' },
+  visit: { visit_date: '2026-12-10', symptoms: 'ເຈັບແຂ້ວເບື້ອງຂວາລຸ່ມ 3 ມື້', diagnosis: 'Caries 46', treatment_plan: 'ອຸດແຂ້ວ 46, ຂູດຫີນປູນ', medications: 'Paracetamol 500 mg', next_appointment: '2026-12-17',
+    form: { condition: 'no', allergy: 'yes', allergy_text: 'Penicillin', regular_med: 'no', communicable: 'no', pregnant: 'no',
+      teeth: { 46: ['D'], 16: ['F'], 11: ['CR', 'R'], 28: ['M'], 36: ['IMP'], 31: ['calculus'], 41: ['calculus'], 24: ['gingivitis'], 25: ['periodontitis'], 34: ['other'], 44: ['0'], 55: ['D'], 74: ['M'] },
+      chart_other: 'ແຂ້ວບິ່ນ', chart_notes: 'ນັດ X-ray', hpi: 'ເຈັບເວລາດື່ມນ້ຳເຢັນ', findings: 'ຮູແມງແຂ້ວ 46 ດ້ານບົດຄ້ຽວ',
+      skeletal: '1', dental: '2', overjet: '3', overbite: '30', midline: 'left', midline_left: '1.5', crossbite: ['anterior', 'posterior'], openbite: 'no', crowding: 'mild', spacing: 'mild',
+      canine_right: 'Class I', canine_left: 'Class II', molar_right: 'Class I', molar_left: 'Class I', profile: 'convex', tmj: 'symptoms', tmj_text: 'Clicking',
+      ortho_diagnosis: 'Class II div 1', ortho_plan: 'Fixed appliance', dentist: 'ທ່ານໝໍ ຕົວຢ່າງ', assistant: 'ນາງ ຜູ້ຊ່ວຍ', notes: 'ນັດຄືນ 1 ອາທິດ' } },
 }]);
-await seed('select public.save_visit(null, $1, $2)', [id, {
-  visit_date: '2026-12-10', symptoms: 'ไอ เจ็บคอ มีไข้ 2 วัน', diagnosis: 'คออักเสบ',
-  treatment_plan: 'พักผ่อน ดื่มน้ำอุ่น ติดตามอาการ', medications: 'พาราเซตามอล 500 มก.', next_appointment: '2026-12-17',
-}]);
-await seed('select public.save_patient(null, $1)', [{ full_name: 'มาลี ทดสอบ (สมมุติ)', birth_date: '1985-07-01', sex: 'female', phone: '020 5555 1234' }]);
+for (const [appt_date, item, amount] of [['2026-12-10', 'ກວດ ແລະ X-ray', 100000], ['2026-12-17', 'ອຸດແຂ້ວ 46', 250000], ['2027-01-10', 'ຂູດຫີນປູນ', 150000]])
+  await seed('select public.save_appointment(null, $1, $2)', [first.patient, { appt_date, item, amount }]);
+await seed('select public.save_patient(null, $1)', [{ full_name: 'ນາງ ມະລິ ທົດສອບ (ສົມມຸດ)', birth_date: '1985-07-01', sex: 'female', phone: '020 5555 1234' }]);
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const send = (res, status, body) => {
@@ -88,7 +94,7 @@ createServer(async (req, res) => {
   res.setHeader('cache-control', 'no-store');
   if (url.pathname === '/config.js') {
     res.writeHead(200, { 'content-type': TYPES['.js'] });
-    return res.end(`window.CLINIC_CONFIG = { clinicName: 'คลินิกตัวอย่าง', supabaseUrl: '${ORIGIN}', supabaseKey: 'demo' };`);
+    return res.end(`window.CLINIC_CONFIG = { clinicName: 'dental32 (demo)', phone: '020 5639 6995', supabaseUrl: '${ORIGIN}', supabaseKey: 'demo' };`);
   }
   try {
     const path = url.pathname === '/' ? '/index.html' : url.pathname;
