@@ -1,5 +1,5 @@
 -- กู้ข้อมูลจากไฟล์ clinic-backup-....json
--- 1. ถ้าเป็นโปรเจกต์ใหม่ ให้รัน schema.sql, dental_form.sql และเพิ่มบัญชีหมอก่อน
+-- 1. ถ้าเป็นโปรเจกต์ใหม่ ให้รัน schema.sql, dental_form.sql, delete_patient.sql และเพิ่มบัญชีหมอก่อน
 -- 2. เปิดไฟล์สำรองด้วย Notepad คัดลอกทั้งหมด วางแทนคำว่า PASTE_BACKUP_HERE แล้วกด Run
 -- เติมเฉพาะรายการที่หายไป ไม่เขียนทับรายการที่มีอยู่แล้ว
 begin;
@@ -15,12 +15,13 @@ alter table public.appointments disable trigger appointments_stamp;
 insert into public.patients
   (id, no, full_name, birth_date, sex, phone, address, allergies, conditions,
    age_years, age_on, district, province, line_id, occupation, emergency_name, emergency_phone,
-   created_at, created_by, updated_at, updated_by)
+   created_at, created_by, updated_at, updated_by, deleted_at, deleted_by)
 overriding system value
 select r.id, r.no, r.full_name, r.birth_date, r.sex, r.phone, r.address, r.allergies, r.conditions,
        r.age_years, r.age_on, r.district, r.province, r.line_id, r.occupation, r.emergency_name, r.emergency_phone,
        r.created_at, (select u.id from auth.users u where u.id = r.created_by),
-       r.updated_at, (select u.id from auth.users u where u.id = r.updated_by)
+       r.updated_at, (select u.id from auth.users u where u.id = r.updated_by),
+       r.deleted_at, (select u.id from auth.users u where u.id = r.deleted_by)
 from backup b, jsonb_populate_recordset(null::public.patients, b.data -> 'patients') r
 on conflict (id) do nothing;
 

@@ -16,6 +16,7 @@ const RPC = {
   save_patient: ['p_id', 'p_data'],
   save_record: ['p_patient', 'p_visit', 'p_data'],
   save_appointment: ['p_id', 'p_patient', 'p_data'],
+  delete_patient: ['p_id'],
 };
 const TABLES = { patients: 'id', visits: 'id', appointments: 'id', doctors: 'user_id' };
 const PAGE = 2; // จำกัดแถวต่อครั้งให้น้อย เพื่อพิสูจน์ว่าการสำรองอ่านครบทุกหน้า

@@ -26,6 +26,8 @@ button { min-height: 44px; padding: 0 16px; border: 1px solid var(--control); bo
 button:hover { background: var(--selected); }
 button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
 button.primary:hover { background: var(--accent-dark); }
+button.danger { border-color: var(--alert); color: var(--alert); }
+button.danger:hover { background: var(--alert-bg); }
 button:disabled { opacity: .55; cursor: progress; }
 input, select, textarea { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--control); border-radius: var(--radius); background: var(--surface); }
 textarea { min-height: 92px; resize: vertical; display: block; }

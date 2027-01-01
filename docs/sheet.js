@@ -203,7 +203,7 @@ window.Sheet = (() => {
     const pages = Math.max(1, Math.ceil(rows.length / ROWS));
     return Array.from({ length: pages }, (_, i) => h('section', { class: 'paper appts' },
       footerBar(cfg),
-      h('h1', null, 'ຕາຕະລາງນັດລູກຄ້າ'),
+      h('h1', null, 'ຕາຕະລາງນັດຄົນໄຂ້'),
       h('p', { class: 'owner' }, `${p.full_name}   HN ${p.code}`, pages > 1 && `   ${i + 1}/${pages}`),
       h('table', null,
         h('thead', null, h('tr', null, ['ວັນທີ / ເດືອນ / ປີ', 'ລາຍການ', 'ຈຳນວນເງິນ', 'ລາຍເຊັນຄົນເຈັບ', 'ລາຍເຊັນທັນຕະແພດ'].map((t) => h('th', null, t)))),

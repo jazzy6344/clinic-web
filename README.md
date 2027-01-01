@@ -5,7 +5,7 @@
 ## ติดตั้ง
 
 1. สร้างโปรเจกต์ใน Supabase
-2. SQL Editor: วางเนื้อหา `supabase/schema.sql` แล้วกด Run (ครั้งเดียว) จากนั้นทำแบบเดียวกันกับ `supabase/dental_form.sql`
+2. SQL Editor: วางเนื้อหา `supabase/schema.sql` แล้วกด Run (ครั้งเดียว) จากนั้นทำแบบเดียวกันกับ `supabase/dental_form.sql` และ `supabase/delete_patient.sql` ตามลำดับ
 3. Authentication: ปิดการสมัครสมาชิกเอง (Allow new users to sign up)
 4. Authentication > Users > Add user: สร้างอีเมลและรหัสผ่านของหมอ
 5. SQL Editor: แก้อีเมลและชื่อใน `supabase/add_doctor.sql` แล้วกด Run (ทำซ้ำเมื่อเพิ่มหมอ)
@@ -18,6 +18,10 @@
 
 ช่องกรอกและใบพิมพ์ A4 เรียงตามแบบฟอร์ม DENTAL PATIENT RECORD (`docs/sheet.js`)
 ฟอนต์ Phetsarath OT ใน `docs/vendor/` เผยแพร่ภายใต้สัญญา LGPL
+
+## ลบคนไข้
+
+ปุ่มลบจะซ่อนคนไข้จากหน้าเว็บ ข้อมูลยังอยู่ในฐานข้อมูล วิธีกู้คืนอยู่ต้นไฟล์ `supabase/delete_patient.sql`
 
 ## สำรองและกู้คืน
 

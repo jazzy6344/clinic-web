@@ -78,9 +78,10 @@
   function explain(err) {
     const msg = String(err?.message || err);
     if (/invalid login credentials/i.test(msg)) return 'ອີເມວ ຫຼື ລະຫັດຜ່ານບໍ່ຖືກຕ້ອງ';
-    if (/could not find the function|schema cache/i.test(msg)) return 'ຖານຂໍ້ມູນຍັງບໍ່ໄດ້ອັບເດດ ກະລຸນາຣັນໄຟລ໌ dental_form.sql ໃນ Supabase';
+    if (/could not find the function|schema cache/i.test(msg)) return 'ຖານຂໍ້ມູນຍັງບໍ່ໄດ້ອັບເດດ ກະລຸນາຣັນໄຟລ໌ SQL ຫຼ້າສຸດໃນ Supabase';
     if (/fetch|network/i.test(msg)) return 'ເຊື່ອມຕໍ່ຖານຂໍ້ມູນບໍ່ໄດ້ ກະລຸນາກວດອິນເຕີເນັດແລ້ວລອງໃໝ່';
     if (/jwt|permission denied|row-level security/i.test(msg)) return 'ບໍ່ມີສິດ ຫຼື ໝົດເວລາໃຊ້ງານ ກະລຸນາອອກຈາກລະບົບແລ້ວເຂົ້າໃໝ່';
+    if (/patient not found/i.test(msg)) return 'ບໍ່ພົບຄົນເຈັບນີ້ ອາດຖືກລຶບແລ້ວ';
     return `ເຮັດລາຍການບໍ່ສຳເລັດ: ${msg}`;
   }
 
@@ -262,7 +263,8 @@
           h('p', { class: 'muted num' }, [`HN ${p.code}`, SEX[p.sex], years !== null && `${years} ປີ`].filter(Boolean).join(' · '))),
         h('div', { class: 'actions' },
           h('button', { onclick: () => showPrint(null) }, 'ພິມຕາຕະລາງນັດ'),
-          h('button', { class: 'primary', onclick: () => showRecordForm(p, null) }, 'ເພີ່ມໃບກວດໃໝ່'))),
+          h('button', { class: 'primary', onclick: () => showRecordForm(p, null) }, 'ເພີ່ມໃບກວດໃໝ່'),
+          h('button', { class: 'danger', onclick: (e) => removePatient(p, e.currentTarget) }, 'ລຶບຄົນເຈັບ'))),
       allergyNote(allergyOf(p)),
       h('dl', { class: 'facts' },
         fact('ວັນເກີດ', p.birth_date && longDate(p.birth_date)),
@@ -275,6 +277,22 @@
         p.visits.length ? p.visits.map(visitEntry) : h('p', { class: 'muted' }, 'ຍັງບໍ່ມີໃບກວດ')),
       appointmentSection(p)));
     markSelected();
+  }
+
+  // ซ่อนคนไข้จากหน้าเว็บ ข้อมูลยังกู้คืนได้จากฐานข้อมูล
+  async function removePatient(p, button) {
+    if (!confirm(`ລຶບ ${p.full_name} (HN ${p.code}) ອອກຈາກລາຍຊື່ບໍ່?\n\nໃບກວດ ${p.visits.length} ໃບ ແລະ ນັດ ${p.appointments.length} ລາຍການ ຈະບໍ່ສະແດງອີກ`)) return;
+    button.disabled = true;
+    try {
+      await rpc('delete_patient', { p_id: p.id });
+    } catch (err) {
+      button.disabled = false;
+      toast(explain(err));
+      return;
+    }
+    if (current?.id === p.id) showBlank();
+    toast(`ລຶບ ${p.full_name} ແລ້ວ`);
+    await search();
   }
 
   function visitEntry(v) {
@@ -354,7 +372,7 @@
       date.focus();
     };
     return h('section', { class: 'history' },
-      h('h3', null, `ຕາຕະລາງນັດລູກຄ້າ (${p.appointments.length})`),
+      h('h3', null, `ຕາຕະລາງນັດຄົນໄຂ້ (${p.appointments.length})`),
       p.appointments.length > 0 && h('div', { class: 'scroll' }, h('table', { class: 'appt-list' },
         h('thead', null, h('tr', null, h('th', null, 'ວັນທີ'), h('th', null, 'ລາຍການ'), h('th', { class: 'amount' }, 'ຈຳນວນເງິນ'), h('th'))),
         h('tbody', null, p.appointments.map((a) => h('tr', null,
@@ -681,6 +699,14 @@
     return { format: 'clinic-backup', version: 2, created_at: new Date().toISOString(), doctors, patients, visits, appointments };
   }
 
+  // ไฟล์สำรองเก็บคนไข้ที่ลบแล้วไว้ด้วย ส่วน Excel และจำนวนที่แสดงนับเฉพาะคนที่ยังอยู่
+  function withoutDeleted(b) {
+    const patients = b.patients.filter((p) => !p.deleted_at);
+    const ids = new Set(patients.map((p) => p.id));
+    const own = (x) => ids.has(x.patient_id);
+    return { ...b, patients, visits: b.visits.filter(own), appointments: b.appointments.filter(own) };
+  }
+
   function csvCell(value) {
     let s = String(value ?? '');
     if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;    // กัน Excel มองข้อความเป็นสูตร
@@ -738,9 +764,10 @@
       status.className = '';
       status.textContent = 'ກຳລັງກຽມໄຟລ໌...';
       try {
-        const b = await readBackup();
+        const all = await readBackup();
+        const b = withoutDeleted(all);
         if (kind === 'json') {
-          download(`clinic-backup-${today()}.json`, 'application/json', JSON.stringify(b));
+          download(`clinic-backup-${today()}.json`, 'application/json', JSON.stringify(all));
           localStorage.setItem('clinic-last-backup', today());
           showLast();
         } else {

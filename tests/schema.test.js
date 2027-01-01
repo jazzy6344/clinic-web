@@ -120,7 +120,29 @@ test('บัญชีที่ล็อกอินได้แต่ไม่�
   await assert.rejects(out('insert into public.doctors values ($1, $2)', [OUTSIDER, 'x']), /permission denied/);
 });
 
-test('ไม่มีใครลบประวัติผ่านเว็บได้', async () => {
+test('ลบคนไข้: หายจากหน้าเว็บ แก้ต่อไม่ได้ แต่ข้อมูลยังอยู่และกู้คืนได้', async () => {
+  const [{ r }] = await doc('select public.save_record(null, null, $1) as r', [{ patient: { full_name: 'คนที่จะลบ' }, visit: { visit_date: '2026-12-31' } }]);
+  const get = async () => (await doc('select public.get_patient($1) as p', [r.patient]))[0].p;
+  const del = (who) => who('select public.delete_patient($1)', [r.patient]);
+  await assert.rejects(del(anon), /permission denied/);
+  await assert.rejects(del(out), /not found/);
+  assert.ok(await get());
+
+  await del(doc);
+  assert.deepEqual(await search('คนที่จะลบ'), []);
+  assert.equal(await get(), null);
+  await assert.rejects(del(doc), /not found/);
+  await assert.rejects(savePatient(r.patient, { full_name: 'แก้' }), /not found/);
+  assert.equal((await search('mali')).length, 1);
+  const [row] = (await db.query('select full_name, deleted_by from public.patients where id = $1', [r.patient])).rows;
+  assert.deepEqual(row, { full_name: 'คนที่จะลบ', deleted_by: DOCTOR });
+
+  await db.query('update public.patients set deleted_at = null, deleted_by = null where id = $1', [r.patient]);
+  assert.equal((await get()).visits.length, 1);
+  await del(doc); // เหลือคนที่ลบแล้วไว้ให้การทดสอบสำรองข้อมูลด้านล่าง
+});
+
+test('ไม่มีใครลบประวัติถาวรผ่านเว็บได้', async () => {
   await assert.rejects(doc('delete from public.visits'), /permission denied/);
   await assert.rejects(doc('delete from public.appointments'), /permission denied/);
   await assert.rejects(doc('delete from public.patients'), /permission denied/);
@@ -130,7 +152,7 @@ test('กู้คืนจากไฟล์สำรองได้ครบ �
   const dump = async (d) => Object.fromEntries(await Promise.all(['patients', 'visits', 'appointments'].map(async (t) =>
     [t, (await as(d, 'authenticated', DOCTOR, `select to_jsonb(t) as r from public.${t} t order by id`)).map((x) => x.r)])));
   const original = await dump(db);
-  assert.ok(original.patients.length >= 2 && original.visits.length >= 2 && original.appointments.length >= 2);
+  assert.ok(original.patients.some((p) => p.deleted_at) && original.patients.length >= 2 && original.visits.length >= 2 && original.appointments.length >= 2);
   const sql = (await readFile(new URL('../supabase/restore.sql', import.meta.url), 'utf8'))
     .replace('$backup$PASTE_BACKUP_HERE$backup$', () => `$backup$${JSON.stringify(original)}$backup$`);
   const fresh = await createDb();
