@@ -35,10 +35,10 @@ window.Sheet = (() => {
   // ---------- ผังฟัน ----------
 
   const MARKS = {
-    D: 'Caries', F: 'Filling', M: 'Missing', R: 'Root Canal', CR: 'Crown', IMP: 'Implant', 0: 'Teeth',
+    D: 'Caries', F: 'Filling', M: 'Missing', R: 'Root Canal', CR: 'Crown', E: 'Extraction', IMP: 'Implant', 0: 'Teeth',
     calculus: 'Calculus', gingivitis: 'Gingivitis', periodontitis: 'Periodontitis', other: 'Other',
   };
-  const MARK_ORDER = ['D', 'F', 'M', 'R', 'CR', 'IMP', '0', 'calculus', 'gingivitis', 'periodontitis', 'other'];
+  const MARK_ORDER = ['D', 'F', 'M', 'R', 'CR', 'E', 'IMP', '0', 'calculus', 'gingivitis', 'periodontitis', 'other'];
   const isShape = (m) => m.length > 3;
   const markName = (m) => (isShape(m) ? MARKS[m] : `${m} = ${MARKS[m]}`);
 
